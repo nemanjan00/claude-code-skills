@@ -1,6 +1,7 @@
 ---
 name: clean-room-reversing
-description: Structure and run a clean-room reverse-engineering + reimplementation project (radios/CPS, firmware, file formats, proprietary protocols) so nothing copyrighted lands in git — and so the work is evidence-tagged, pitfall-documented, and resumable by the next AI session. Use when starting/organizing an RE repo, deciding what is safe to commit vs. kept local (vendor binaries, firmware, decoded samples, image backups → gitignored; facts + your own code → tracked), writing a METHODOLOGY process doc (what/how/replicate), capturing rig/tool pitfalls (SHARP_EDGES), keeping a live STATE file, or tagging claims [HW]/[VM]/[INF]. Exemplar: /home/nemanjan00/rib.
+description: >-
+  Structure and run a clean-room reverse-engineering + reimplementation project (radios/CPS, firmware, file formats, proprietary protocols) so nothing copyrighted lands in git — and so the work is evidence-tagged, pitfall-documented, and resumable by the next AI session. Use when starting/organizing an RE repo, deciding what is safe to commit vs. kept local (vendor binaries, firmware, decoded samples, image backups → gitignored; facts + your own code → tracked), writing a METHODOLOGY process doc (what/how/replicate), capturing rig/tool pitfalls (SHARP_EDGES), keeping a live STATE file, or tagging claims [HW]/[VM]/[INF]. Exemplar: /home/nemanjan00/rib.
 ---
 
 # Clean-room reverse engineering & reimplementation
