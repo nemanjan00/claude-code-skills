@@ -24,6 +24,18 @@ Agree on these early, because they change everything: **target length**, music, 
 - Low-resolution proxies (GoPro `.LRV`, Insta360 `.lrv`) share the timing of the masters and are ideal for sheets, model review and drafts.
 - Check dates: folders for one event can hold clips from another trip.
 
+### Backlog of many recordings
+
+- Group clips by the date **inside the file** (`exiftool CreateDate`, UTC), never by file time. Show the user one picture row per day and let them say what each day is, what must be edited, and what must never be used. Write that down.
+- Check the user's channel first: a day may already be published.
+- For an overview, take single frames with `-ss` before `-i`, several in parallel. It is much faster than decoding whole clips.
+- Find the place from the GPS of phone photos taken on the same day.
+- One builder script plus a small cut list per film beats a new script per film. Queue stabilisation, final renders and publishing in the background while drafting the next film, but limit parallel GPU jobs: `out of memory` in the encoder means a missing shot.
+
+### Goggle recordings and overlay text
+
+Goggle recordings (1080p, normal colour, no gyro data) may have black borders and flight data burned in. `scripts/osd.py` finds text that stays in one place, fills it in and crops the border. Text close to the frame edge is better cropped. Stabilise with `vidstabdetect`/`vidstabtransform`; clips with gyro data go through the Gyroflow command line (10-bit HEVC out).
+
 ## 2. Learn from earlier edits
 
 Resolve disk projects are SQLite (`.../Resolve Projects/Users/guest/Projects/<name>/Project.db`). **Copy, then read** `Sm2TiItem`: name, `Start`, `Duration`, `In` (in *timeline* frames, so divide by timeline fps), media path. `strings -e l` on the copy reveals the LUTs used.
@@ -136,6 +148,9 @@ Count frames (`-frames:v`), not seconds. Keep the source frame rate: 60 → 25 f
 
 - Have `gemini-3.8-flash` (second opinion: `gemini-4-carbon-high`) watch the draft **with sound** and give it the cut times. Ask narrow questions: repeated neighbouring views, jerks, people, drone shadow, whether the key moment meets the music.
 - **Test the judge.** Ask the same question about untouched material. If the model reports a "bad edit" in the original song, its verdict on your edit is worthless. Models also disagree with each other, and with a service's own rating of its output. The user's ears win.
+- Read a full-size crop of every car and every close person in the final file. Replace shots with readable licence plates.
+- At public or solemn events, use high shots without recognisable faces, state only sourced facts, and keep the edit calm.
+- Publish the page only after the video file exists, and check for active downloads before restarting the server.
 - Yourself: frame count, duration, colour tags, stills at the fades and the key moment.
 - For watching over HTTP, use a server with Range support; Python's `http.server` cannot seek. Bind to one address and serve only the output files.
 - If the user publishes from another machine, put the title, description (with chapters), tags and a download button on that page. Clipboard access needs HTTPS, so select the text as a fallback.
