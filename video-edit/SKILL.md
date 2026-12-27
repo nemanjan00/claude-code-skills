@@ -27,11 +27,13 @@ Agree on these early, because they change everything: **target length**, music, 
 ### Backlog of many recordings
 
 - Group clips by the date **inside the file** (`exiftool CreateDate`, UTC), never by file time. Show the user one picture row per day and let them say what each day is, what must be edited, and what must never be used. Write that down.
-- Check the user's channel first: a day may already be published.
+- Check the user's channel first: a day may already be published. Compare upload dates with recording dates: a video uploaded before a day was recorded cannot contain it, even if the place is the same.
+- Ask which cameras matter (drone, phone, action cam, camera) before scanning everything.
+- Keep the day overview as a page with a status per day (not edited, skipped and why, done with link), and rebuild it as films are finished. When asked what is left, answer from the file list, not from memory.
 - For an overview, take single frames with `-ss` before `-i`, several in parallel. It is much faster than decoding whole clips.
 - Find the place from the GPS of phone photos taken on the same day. Without GPS, a place name is a guess: ask before it goes into a title, thumbnail, file name and description. Similar landmarks fool both you and the model.
 - Search the phone photo library too. Exports from drone apps, action cams and phones have other names, so a search for `DJI_*` misses whole trips. List by date and look for other cameras of the same event.
-- One builder script plus a small cut list per film beats a new script per film. Queue stabilisation, final renders and publishing in the background while drafting the next film, but limit parallel GPU jobs: `out of memory` in the encoder means a missing shot.
+- One builder script plus a small cut list per film beats a new script per film. Queue stabilisation, final renders and publishing in the background while drafting the next film, but limit parallel GPU jobs: `out of memory` in the encoder means a missing shot. Do not run stabilisation, film renders and Shorts at the same time; chain them.
 
 ### Goggle recordings (DVR) and overlay text
 
@@ -157,7 +159,7 @@ Count frames (`-frames:v`), not seconds. Keep the source frame rate: 60 → 25 f
 
 - Have `gemini-3.8-flash` (second opinion: `gemini-4-carbon-high`) watch the draft **with sound** and give it the cut times. Ask narrow questions: repeated neighbouring views, jerks, people, drone shadow, whether the key moment meets the music.
 - **Test the judge.** Ask the same question about untouched material. If the model reports a "bad edit" in the original song, its verdict on your edit is worthless. Models also disagree with each other, and with a service's own rating of its output. The user's ears win.
-- Read a full-size crop of every car and every close person in the final file. Replace shots with readable licence plates. Repeat this after every re-edit: a wider crop, an earlier in-point or a raw frame brings plates back.
+- Read a full-size crop of every car and every close person in the final file. Replace shots with readable licence plates or boat registrations. People seen from behind or far away are the safest choice for walks and beaches. Repeat this after every re-edit: a wider crop, an earlier in-point or a raw frame brings plates back.
 - Before suggesting publication, ask whether flying was allowed there (nature reserves, cities, events). If the user has doubts, suggest private, not unlisted: a link can be shared.
 - At public or solemn events, use high shots without recognisable faces, state only sourced facts, and keep the edit calm.
 - Publish the page only after the video file exists, and check for active downloads before restarting the server.
@@ -165,6 +167,19 @@ Count frames (`-frames:v`), not seconds. Keep the source frame rate: 60 → 25 f
 - For watching over HTTP, use a server with Range support; Python's `http.server` cannot seek. Bind to one address and serve only the output files.
 - When the content changes, update title, description and thumbnail too. Compare the public video's length and description with the current version; the text often stays old.
 - If the user publishes from another machine, put the title, description (with chapters), tags and a download button on that page. Clipboard access needs HTTPS, so select the text as a fallback.
+
+## 10. Shorts from finished films
+
+`scripts/shorts.py` makes a contact sheet with the crop drawn in, then renders vertical clips with a hook.
+- Start and end on shot cuts of the film: they already sit on the beat. 12-30 s each.
+- Choose the crop per shot from the sheet. The centre works for forward flight; towers, boats, people and the sun are usually off-centre.
+- Skip parts with titles or captions burned in, including their fades. A vertical crop cuts them in half.
+- Hook of 2-5 words, large, first 3 s, not split inside a word. It must match what is on screen.
+- Language: English where the picture explains itself (FPV, abandoned places, landscapes), the local language where the joke or place is local. Keep the place name in the title.
+- Name the downloads after the title: YouTube Studio uses the file name as the default title. Links in Shorts descriptions are not clickable, so remind the user of the "Related video" field.
+- Suggest one or two a day, strongest first, not all at once, and adjust the hooks after the first results.
+- Shorts can reach far more people than the film. Point out clips where friends are recognisable, and leave out private, unlisted and solemn films.
+- After a batch: count failures, run those again, then look at the first and a middle frame of **every** clip.
 
 ## Working with the user
 
