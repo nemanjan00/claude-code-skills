@@ -1,6 +1,6 @@
 ---
 name: video-edit
-description: Edit raw footage into a finished film end to end — survey clips, pick shots, sync to music, colour-correct log footage, build a DaVinci Resolve project, render with ffmpeg/NVENC, and review the result with a video model. Use when asked to edit, cut, grade, colour correct or "make a good video" from drone/FPV/action-cam clips (especially DJI D-Log M, gyroflow-stabilised), to sync cuts to music, to read DJI gyro/exposure/white-balance telemetry, or to script DaVinci Resolve on Linux.
+description: Edit raw footage into a finished film end to end — survey clips, pick shots, sync to music, colour-correct log footage, build a DaVinci Resolve project, render with ffmpeg/NVENC, and review the result with a video model. Use when asked to edit, cut, grade, colour correct or "make a good video" from drone/FPV/action-cam clips (especially DJI D-Log M, gyroflow-stabilised), to sync cuts to music or make a matching song with Suno, to read DJI gyro/exposure/white-balance telemetry, or to script DaVinci Resolve on Linux.
 ---
 
 # Editing footage into a film
@@ -39,7 +39,22 @@ Model output is a lead, not a fact: check the frames before relying on a timesta
 `scripts/accents.py track.wav` gives accents and a loudness curve.
 - Do not trust a single tempo estimate. If several BPMs score about the same, the track has no fixed grid: cut on detected accents and phrase starts instead.
 - Find the breakdown and the return. Put the best moment (leaving a tunnel, a reveal) exactly on the return, and work backwards to the shot's in-point. Find that source frame at 6+ fps, not from 1 fps thumbnails.
-- Several songs: overlap the quiet tail, match loudness, then limit. Give each song a job (calm / build / fast).
+- **One film, one song.** Unrelated tracks in a row sound like filler, even with matched keys and loudness. If one song is too short, prefer a quieter version of the *same* song before it, separated by a natural breath.
+- Read the library's tags before pairing or proposing a track (genre, instruments, mood). "Synth" means electronic.
+- Joining inside a song: go from one phrase pause to another, or by whole bars when the tempo is truly fixed. Do not crossfade mid-phrase.
+- Ask for two or three reference songs early. They settle style faster than any adjective.
+
+### Generated music (Suno MCP or similar)
+
+- Check plan, allowed models and prices first. Rights usually depend on the plan active *when the song is made*, so subscribe before the final version.
+- Every request makes several takes. Say how many you will make, stop there, and **give the user one link to judge**, as plain text, with the second to start at.
+- Describe a reference song's era, instruments and mood; write original lyrics and melody. Never copy the song.
+- Put excluded styles in the negative field ("synthesizer, drum machine, EDM"), and ask for fewer instruments than you think you need.
+- Let the lyrics tell the story of the picture (dark cave, then lift into light) and line up the lift with the key moment.
+- An extension keeps the tempo of its source. "Double time" in the prompt barely changes it.
+- Use the generated pieces whole. Set their start so the chorus meets the key moment, then re-time the picture, not the music. Request exact lengths instead of trimming.
+- A cover of the finished song (solo guitar, no drums) makes a matching calm opening in the same key.
+- Word timings and beat maps from the service are ideal for placing cuts.
 
 ## 5. Cut list
 
@@ -47,7 +62,10 @@ Keep it as JSON (clip, source start, film start/end frame, destination). Every l
 - **No two neighbouring shots toward the same landmark or the same view.** This is the mistake viewers notice first. Alternate destination *and* direction, and cap how often a landmark appears.
 - Follow the real light: afternoon → golden hour → sunset. Jumping back and forth reads as an error.
 - Calm sections: 12–25 s takes. Fast sections: also long, one continuous run beats many fragments.
-- Trim drone shadow, propellers, take-off, jerky turns. Nudge the in-point by up to ~1 s so turns land on accents.
+- **Cut before a turn begins.** A swing in the last half second of a shot, followed by a shot moving the other way, reads as an abrupt change of direction. `scripts/motion.py draft.mp4 CUTS` lists swings.
+- **No near-hovers.** The same script lists the slowest stretches; check them by eye, because water and sky read as slow.
+- Do not hide a hover with a morph or blend. Cut away to a shot that adds meaning (the same place from outside), then return.
+- Trim propellers, take-off, jerky turns, people passed at close range. Nudge the in-point by up to ~1 s so turns land on accents.
 - Check for reused source ranges in code.
 
 ## 6. Colour
@@ -84,14 +102,24 @@ ffmpeg -nostdin -hwaccel cuda -ss START -i CLIP -an \
   -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv SHOT.mp4
 ```
 
+- **Force one pixel format as the last filter of every shot.** Blend filters can silently switch to 4:4:4; one such segment breaks browser playback, and confuses check images made across the join.
+- Verify each segment's frame count and pixel format before joining. Keep finished segments and re-render only the shots whose cut list entry changed.
+- Run long renders detached (`setsid nohup`), write to a temporary name, and rename when complete, so the shared link never serves half a file.
+
 Count frames (`-frames:v`), not seconds. Keep the source frame rate: 60 → 25 fps judders. Also make a 1080p H.264 copy for browsers.
 
 ## 9. Review and verify
 
 - Have `gemini-3.8-flash` (second opinion: `gemini-4-carbon-high`) watch the draft **with sound** and give it the cut times. Ask narrow questions: repeated neighbouring views, jerks, people, drone shadow, whether the key moment meets the music.
+- **Test the judge.** Ask the same question about untouched material. If the model reports a "bad edit" in the original song, its verdict on your edit is worthless. Models also disagree with each other, and with a service's own rating of its output. The user's ears win.
 - Yourself: frame count, duration, colour tags, stills at the fades and the key moment.
 - For watching over HTTP, use a server with Range support; Python's `http.server` cannot seek. Bind to one address and serve only the output files.
+- If the user publishes from another machine, put the title, description (with chapters), tags and a download button on that page. Clipboard access needs HTTPS, so select the text as a fallback.
 
-## Say it plainly
+## Working with the user
+
+- Offer one option with a recommendation, not a list to audition. When they delegate a choice, decide.
+- When they report a problem, find it by measurement across the *whole* film, since the same flaw is usually elsewhere too.
+- Before saying a fix is or is not in the version they saw, check the published file's time.
 
 Tell the user which time is render time and which is film length. If a long job is running, say so, and check that it really progresses. Do not use `pkill -f` with a pattern that matches your own shell.
