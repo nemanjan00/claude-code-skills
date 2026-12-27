@@ -20,6 +20,10 @@ Agree on these early, because they change everything: **target length**, music, 
 - In scripts, list files with `printf '%s\n' *.MP4`, not `ls` (aliases inject colour codes), and give ffmpeg `-nostdin` or background jobs hang.
 - Camera files split mid-flight: the end of one clip may continue in the next.
 
+- **Review every clip, not only the obvious ones.** Compare the list of reviewed files with the list of source files before cutting. The best shot of the day often sits in a folder you skipped. Ask the owner which moment they remember best.
+- Low-resolution proxies (GoPro `.LRV`, Insta360 `.lrv`) share the timing of the masters and are ideal for sheets, model review and drafts.
+- Check dates: folders for one event can hold clips from another trip.
+
 ## 2. Learn from earlier edits
 
 Resolve disk projects are SQLite (`.../Resolve Projects/Users/guest/Projects/<name>/Project.db`). **Copy, then read** `Sm2TiItem`: name, `Start`, `Duration`, `In` (in *timeline* frames, so divide by timeline fps), media path. `strings -e l` on the copy reveals the LUTs used.
@@ -31,6 +35,9 @@ Hand-picked ranges show taste, so use them as candidates. Do not assume the old 
 - **Speed**: DJI O4 metadata has no velocity, GPS or accelerometer. Use optical flow (75th percentile, lower half of the frame) as *apparent* speed.
 - **Description**: have `gemini-3.8-flash` watch a 640x360, 15 fps proxy of each candidate and return strict JSON: description, score, best range, visible people, problems with times.
 - **Destination**: also have it tag what the camera is *flying toward*, second by second.
+
+- **Calm stretches in a long drone take**: `scripts/calm.py CLIP.mp4` prints pan, tilt and roll per second plus the calmest windows. A long climb, a short fast pan, then stillness is usually a reveal over a summit: keep it as one uncut take and land the title when the view opens.
+- **Peaks in action footage**: per-second loudness, motion and foam (bright, low-saturation pixels) rank rapids and splashes quickly. Confirm by eye: a camera inside a bag scores high too.
 
 Model output is a lead, not a fact: check the frames before relying on a timestamp.
 
@@ -56,6 +63,17 @@ Model output is a lead, not a fact: check the frames before relying on a timesta
 - A cover of the finished song (solo guitar, no drums) makes a matching calm opening in the same key.
 - Word timings and beat maps from the service are ideal for placing cuts.
 
+- **Songs with jokes from the footage** work very well for private films: write the lyrics from real quotes and events, leave a full stop for the punchline, then put the matching shot on each line using the word timings.
+- The song's own instrumental parts make good music beds earlier in the film, so the theme is known before the vocals arrive. Fade beds out over 0.5-1.5 s, or stop them exactly on a cut.
+
+### Original sound
+
+For people and action, the original sound is half the film. Let it lead in the first part (short interviews, commands, laughter), and give the song a later part with the original sound about 10 dB lower.
+- Time speech with a local Whisper model (`large-v3`, language set) and cut between words. On wind and water it invents phrases such as "thanks for watching": ignore those.
+- Open with a question, cut hard from the funniest answer to the action, and bring that answer back at the end.
+- Level each shot to a target loudness with a limited gain range, 30-50 ms fades at every cut, limiter last.
+- Ask whether the film is private or public before cutting swearing, alcohol or cigarettes. Report them; do not censor on your own.
+
 ## 5. Cut list
 
 Keep it as JSON (clip, source start, film start/end frame, destination). Every later step reads it.
@@ -74,6 +92,9 @@ For log footage, one node per shot: **correction in log, then the camera maker's
 - Match shots from telemetry: auto white balance drifts by thousands of kelvin within a flight. Shift each shot to one daylight point with a small opposite red/blue offset proportional to the mired difference; correct only ~70 % and clamp.
 - Lift dark foregrounds with power (gamma), not offset. Aim for clean skies and natural greens.
 - Saturation per shot: more for muted ones, less for already strong reds and oranges.
+- Mixed cameras: convert each source first (GoPro GP-Log LUT, phone HLG through `zscale` + `tonemap`, action cam as is), then match exposure per shot. Measure the mean log luma of a few frames, turn it into a gamma towards a per-camera target, apply about 65 % and clamp to 0.85-1.5. Fade the gamma out towards white to protect skies.
+- **ffmpeg's `eq` filter works in 8 bits** and bands skies. Use `lutrgb`, `curves` and `colorchannelmixer` on `gbrp10le`.
+- Vertical phone clips: fit the height over a blurred, darkened copy of themselves.
 - `scripts/bake_lut.py` bakes correction + LUT into one cube, so ffmpeg and Resolve match (same slope/offset/power/saturation as Resolve's `SetCDL`).
 - Always judge before/after sheets of *every* shot.
 
@@ -105,6 +126,9 @@ ffmpeg -nostdin -hwaccel cuda -ss START -i CLIP -an \
 - **Force one pixel format as the last filter of every shot.** Blend filters can silently switch to 4:4:4; one such segment breaks browser playback, and confuses check images made across the join.
 - Verify each segment's frame count and pixel format before joining. Keep finished segments and re-render only the shots whose cut list entry changed.
 - Run long renders detached (`setsid nohup`), write to a temporary name, and rename when complete, so the shared link never serves half a file.
+
+Time one or two full-size shots before promising a finish time. 5K HEVC decoding needs a lot of GPU memory: 3 jobs in parallel on 16 GB.
+In zsh write `${VAR}:text`, not `$VAR:text` (`:t` is a modifier); a `:` inside `drawtext` text must be escaped.
 
 Count frames (`-frames:v`), not seconds. Keep the source frame rate: 60 → 25 fps judders. Also make a 1080p H.264 copy for browsers.
 
