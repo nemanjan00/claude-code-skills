@@ -16,7 +16,7 @@ Agree on these early, because they change everything: **target length**, music, 
 - Extract 1 fps thumbnails, build timestamped contact sheets, and *look at them*.
   Decode on the GPU: `-hwaccel cuda -hwaccel_output_format cuda -vf "fps=1,scale_cuda=480:270,hwdownload,format=p010le,..."` (10-bit needs `p010le`, 8-bit `nv12`). Not every pix_fmt decodes on the GPU: RGB (`gbrp`) HEVC falls back to CPU silently. Preview from the camera originals if the processed files do.
 - Apply the log→Rec.709 LUT to previews, otherwise everything looks flat.
-- On a spinning disk, 3–4 parallel jobs; more just seeks.
+- On a spinning disk, 3–4 parallel jobs; more just seeks. If films are served from the same disk, run scans and renders with `ionice -c2 -n7`, or playback stalls. Cache probe results in a JSON file instead of scanning again.
 - In scripts, list files with `printf '%s\n' *.MP4`, not `ls` (aliases inject colour codes), and give ffmpeg `-nostdin` or background jobs hang.
 - Camera files split mid-flight: the end of one clip may continue in the next.
 
@@ -29,12 +29,18 @@ Agree on these early, because they change everything: **target length**, music, 
 - Group clips by the date **inside the file** (`exiftool CreateDate`, UTC), never by file time. Show the user one picture row per day and let them say what each day is, what must be edited, and what must never be used. Write that down.
 - Check the user's channel first: a day may already be published.
 - For an overview, take single frames with `-ss` before `-i`, several in parallel. It is much faster than decoding whole clips.
-- Find the place from the GPS of phone photos taken on the same day.
+- Find the place from the GPS of phone photos taken on the same day. Without GPS, a place name is a guess: ask before it goes into a title, thumbnail, file name and description. Similar landmarks fool both you and the model.
+- Search the phone photo library too. Exports from drone apps, action cams and phones have other names, so a search for `DJI_*` misses whole trips. List by date and look for other cameras of the same event.
 - One builder script plus a small cut list per film beats a new script per film. Queue stabilisation, final renders and publishing in the background while drafting the next film, but limit parallel GPU jobs: `out of memory` in the encoder means a missing shot.
 
-### Goggle recordings and overlay text
+### Goggle recordings (DVR) and overlay text
 
-Goggle recordings (1080p, normal colour, no gyro data) may have black borders and flight data burned in. `scripts/osd.py` finds text that stays in one place, fills it in and crops the border. Text close to the frame edge is better cropped. Stabilise with `vidstabdetect`/`vidstabtransform`; clips with gyro data go through the Gyroflow command line (10-bit HEVC out).
+Goggle recordings (1080p, normal colour, no gyro data) may have black borders and flight data burned in.
+- **Use the onboard original when it exists.** `scripts/find_original.py DVR_DIR ONBOARD_DIR...` matches recording time plus duration. Matching duration alone is usually a coincidence. A file counter that runs on without a gap means that camera did not record in between; internal storage of the drone is then the last place to look.
+- Judge by resolution and encoder tag, not by folder name: a folder called `dvr` can hold onboard files.
+- **"No DVR" is about quality, not permission to drop content.** If the key moment of the day exists only as DVR, say so and ask before cutting it. Default: DVR as fallback, and tell the user which shots are DVR.
+- Ask whether to clean the overlay or keep it raw. Raw overlay looks authentic, and warnings such as LOW BATTERY can be the joke of the film. If kept, check it for coordinates.
+- To clean: `scripts/osd.py` finds text that stays in one place, fills it in and crops the border. Text close to the frame edge is better cropped. Stabilise with `vidstabdetect`/`vidstabtransform`; clips with gyro data go through the Gyroflow command line (10-bit HEVC out).
 
 ## 2. Learn from earlier edits
 
@@ -60,6 +66,8 @@ Model output is a lead, not a fact: check the frames before relying on a timesta
 - Find the breakdown and the return. Put the best moment (leaving a tunnel, a reveal) exactly on the return, and work backwards to the shot's in-point. Find that source frame at 6+ fps, not from 1 fps thumbnails.
 - **One film, one song.** Unrelated tracks in a row sound like filler, even with matched keys and loudness. If one song is too short, prefer a quieter version of the *same* song before it, separated by a natural breath.
 - Read the library's tags before pairing or proposing a track (genre, instruments, mood). "Synth" means electronic.
+- To shorten a song after losing shots, remove whole phrases (for example 16 bars) with a ~40 ms crossfade on the downbeat, and keep the original ending. In free passages, join two quiet points with a longer fade.
+- A fixed grid can drift by half a second within 90 s. When two tempo estimates disagree, snap each cut to a measured onset.
 - Joining inside a song: go from one phrase pause to another, or by whole bars when the tempo is truly fixed. Do not crossfade mid-phrase.
 - Ask for two or three reference songs early. They settle style faster than any adjective.
 
@@ -136,6 +144,7 @@ ffmpeg -nostdin -hwaccel cuda -ss START -i CLIP -an \
 ```
 
 - **Force one pixel format as the last filter of every shot.** Blend filters can silently switch to 4:4:4; one such segment breaks browser playback, and confuses check images made across the join.
+- **Never overwrite a cut the user has seen.** A new version gets its own folder and page, and the old cut list stays, so either can be rebuilt.
 - Verify each segment's frame count and pixel format before joining. Keep finished segments and re-render only the shots whose cut list entry changed.
 - Run long renders detached (`setsid nohup`), write to a temporary name, and rename when complete, so the shared link never serves half a file.
 
@@ -148,11 +157,13 @@ Count frames (`-frames:v`), not seconds. Keep the source frame rate: 60 → 25 f
 
 - Have `gemini-3.8-flash` (second opinion: `gemini-4-carbon-high`) watch the draft **with sound** and give it the cut times. Ask narrow questions: repeated neighbouring views, jerks, people, drone shadow, whether the key moment meets the music.
 - **Test the judge.** Ask the same question about untouched material. If the model reports a "bad edit" in the original song, its verdict on your edit is worthless. Models also disagree with each other, and with a service's own rating of its output. The user's ears win.
-- Read a full-size crop of every car and every close person in the final file. Replace shots with readable licence plates.
+- Read a full-size crop of every car and every close person in the final file. Replace shots with readable licence plates. Repeat this after every re-edit: a wider crop, an earlier in-point or a raw frame brings plates back.
+- Before suggesting publication, ask whether flying was allowed there (nature reserves, cities, events). If the user has doubts, suggest private, not unlisted: a link can be shared.
 - At public or solemn events, use high shots without recognisable faces, state only sourced facts, and keep the edit calm.
 - Publish the page only after the video file exists, and check for active downloads before restarting the server.
 - Yourself: frame count, duration, colour tags, stills at the fades and the key moment.
 - For watching over HTTP, use a server with Range support; Python's `http.server` cannot seek. Bind to one address and serve only the output files.
+- When the content changes, update title, description and thumbnail too. Compare the public video's length and description with the current version; the text often stays old.
 - If the user publishes from another machine, put the title, description (with chapters), tags and a download button on that page. Clipboard access needs HTTPS, so select the text as a fallback.
 
 ## Working with the user
